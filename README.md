@@ -2,6 +2,8 @@
 
 > RAG-powered candidate matching | Arabic + English | Groq · OpenRouter · Ollama
 
+**Live demo:** https://resumeradar-wf5m.onrender.com/ (runs on 12 fictional sample résumés; the free instance may take about a minute to wake up)
+
 ---
 
 ## Quick Start
@@ -110,6 +112,8 @@ python tests/evaluation.py
 ---
 
 ## Public Demo (Render)
+
+Live at https://resumeradar-wf5m.onrender.com/
 
 The demo runs on Render's free plan from `Dockerfile.render`:
 
