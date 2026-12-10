@@ -114,6 +114,7 @@ python tests/evaluation.py
 The demo runs on Render's free plan from `Dockerfile.render`:
 
 - Embeddings use FastEmbed with the 118 MB int8-quantized ONNX build of `paraphrase-multilingual-MiniLM-L12-v2` (from `Xenova/paraphrase-multilingual-MiniLM-L12-v2`), so the app fits in 512 MB of RAM without PyTorch.
+- The demo swaps ChromaDB for a small NumPy cosine index (`VECTOR_STORE=numpy`), since ChromaDB alone pulls in more memory than the free plan allows for 24 chunks. Local Docker runs still use ChromaDB.
 - The index is built at image build time from the 12 fictional résumés in `sample_data/` (8 English, 4 Arabic).
 - `DEMO_MODE=true` disables upload, ingest, clear and LLM switching, and limits each visitor to 20 questions per hour.
 - The free instance sleeps after 15 minutes without traffic, so the first request can take about a minute.

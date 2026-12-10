@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     GROQ_MODEL: str = "openai/gpt-oss-20b"
 
     # ── ChromaDB ──────────────────────────────────────
+    VECTOR_STORE: str = "chroma"
+    NUMPY_INDEX_PATH: str = "./vector_index.json"
     CHROMA_PERSIST_DIR: str = "./chroma_db"
     CHROMA_COLLECTION_NAME: str = "resumes"
 

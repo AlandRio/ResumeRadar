@@ -7,7 +7,7 @@ from typing import List, Dict, Any, Optional
 from app.services.parser import PDFParser
 from app.services.chunker import ChunkingService
 from app.services.embedder import EmbedderFactory
-from app.services.vector_store import VectorStore
+from app.services.store_factory import create_vector_store
 from app.services.llm import LLMFactory
 from app.core.config import settings
 
@@ -20,7 +20,7 @@ class RAGPipeline:
         self.parser = PDFParser()
         self.chunker = ChunkingService()
         self.embedder = EmbedderFactory.create(settings.EMBEDDING_PROVIDER)
-        self.vector_store = VectorStore(embedder=self.embedder)
+        self.vector_store = create_vector_store(self.embedder)
         self.llm_factory = LLMFactory() 
         
         print(

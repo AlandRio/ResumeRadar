@@ -2,12 +2,12 @@ from app.core.config import settings
 from app.services.parser import PDFParser
 from app.services.chunker import ChunkingService
 from app.services.embedder import EmbedderFactory
-from app.services.vector_store import VectorStore
+from app.services.store_factory import create_vector_store
 
 
 def main():
     embedder = EmbedderFactory.create(settings.EMBEDDING_PROVIDER)
-    store = VectorStore(embedder=embedder)
+    store = create_vector_store(embedder)
     store.clear()
     docs = PDFParser().parse_directory(settings.RAW_DATA_DIR)
     chunks = ChunkingService().chunk_documents(docs)
