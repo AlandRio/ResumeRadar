@@ -57,6 +57,20 @@ class FastEmbedEmbedder(BaseEmbedder):
         from fastembed import TextEmbedding
         self._model_id = model
         name = model if "/" in model else f"sentence-transformers/{model}"
+        if settings.FASTEMBED_MODEL_REPO:
+            from fastembed.common.model_description import PoolingType, ModelSource
+            name = settings.FASTEMBED_MODEL_REPO
+            try:
+                TextEmbedding.add_custom_model(
+                    model=name,
+                    pooling=PoolingType.MEAN,
+                    normalization=True,
+                    sources=ModelSource(hf=name),
+                    dim=settings.EMBEDDING_DIM,
+                    model_file=settings.FASTEMBED_MODEL_FILE,
+                )
+            except ValueError:
+                pass
         self._model = TextEmbedding(model_name=name, cache_dir=settings.FASTEMBED_CACHE_DIR, threads=1)
         print(f"[Embedder] ✅ FastEmbed model loaded: {name}")
 

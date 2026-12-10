@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     EMBEDDING_PROVIDER: str = "huggingface"
     EMBEDDING_MODEL: str = "paraphrase-multilingual-MiniLM-L12-v2"
     FASTEMBED_CACHE_DIR: Optional[str] = None
+    FASTEMBED_MODEL_REPO: Optional[str] = None
+    FASTEMBED_MODEL_FILE: str = "onnx/model_quantized.onnx"
+    EMBEDDING_DIM: int = 384
 
     # ── LLM ───────────────────────────────────────────
     # Options: ollama | openrouter | groq
