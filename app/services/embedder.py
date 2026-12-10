@@ -52,6 +52,26 @@ class HuggingFaceEmbedder(BaseEmbedder):
         return self._model.encode([query], show_progress_bar=False)[0].tolist()
 
 
+class FastEmbedEmbedder(BaseEmbedder):
+    def __init__(self, model: str = settings.EMBEDDING_MODEL):
+        from fastembed import TextEmbedding
+        self._model_id = model
+        name = model if "/" in model else f"sentence-transformers/{model}"
+        self._model = TextEmbedding(model_name=name, cache_dir=settings.FASTEMBED_CACHE_DIR, threads=1)
+        print(f"[Embedder] ✅ FastEmbed model loaded: {name}")
+
+    @property
+    def model_name(self): return self._model_id
+    @property
+    def provider_name(self): return "fastembed"
+
+    def embed_texts(self, texts: List[str]) -> List[List[float]]:
+        return [v.tolist() for v in self._model.embed(texts, batch_size=16)]
+
+    def embed_query(self, query: str) -> List[float]:
+        return next(iter(self._model.embed([query]))).tolist()
+
+
 # ── OpenAI ────────────────────────────────────────────
 
 class OpenAIEmbedder(BaseEmbedder):
@@ -105,6 +125,7 @@ class OllamaEmbedder(BaseEmbedder):
 class EmbedderFactory:
     _registry = {
         "huggingface": HuggingFaceEmbedder,
+        "fastembed": FastEmbedEmbedder,
         "openai": OpenAIEmbedder,
         "ollama": OllamaEmbedder,
     }

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -6,6 +6,9 @@ from typing import Optional
 import os
 import shutil
 import tempfile
+import time
+from collections import defaultdict, deque
+from app.core.config import settings
 
 # Import the ResumeRadar RAG Pipeline
 from app.services.rag_pipeline import RAGPipeline
@@ -16,6 +19,25 @@ app = FastAPI(title="ResumeRadar API", version="1.0.0")
 # Initialize the RAG Pipeline singleton
 print("[Startup] 🔥 Warming up ResumeRadar API...")
 rag = RAGPipeline()
+
+_demo_hits = defaultdict(deque)
+
+
+def _block_in_demo():
+    if settings.DEMO_MODE:
+        raise HTTPException(status_code=403, detail="This action is disabled in the public demo. Run ResumeRadar locally to use it.")
+
+
+def _demo_rate_limit(request: Request):
+    forwarded = request.headers.get("x-forwarded-for", "")
+    ip = forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+    now = time.time()
+    hits = _demo_hits[ip]
+    while hits and now - hits[0] > 3600:
+        hits.popleft()
+    if len(hits) >= settings.DEMO_QUERIES_PER_HOUR:
+        raise HTTPException(status_code=429, detail="Demo limit reached. Please try again in an hour.")
+    hits.append(now)
 
 # --- Frontend Serving --------------------------------------------------------
 
@@ -57,6 +79,7 @@ async def health_check():
 
 @app.post("/api/v1/ingest", tags=["RAG"])
 async def ingest_documents(req: IngestRequest):
+    _block_in_demo()
     """Processes PDFs from the specified directory into ChromaDB."""
     try:
         result = rag.ingest(dir_path=req.dir_path, clear_first=req.clear_first)
@@ -65,7 +88,11 @@ async def ingest_documents(req: IngestRequest):
         raise HTTPException(status_code=500, detail=f"Ingestion failed: {str(e)}")
 
 @app.post("/api/v1/query", tags=["RAG"])
-async def query_pipeline(req: QueryRequest):
+async def query_pipeline(req: QueryRequest, request: Request):
+    if settings.DEMO_MODE:
+        _demo_rate_limit(request)
+        req.llm_provider = None
+        req.llm_model = None
     if not req.query.strip():
         raise HTTPException(status_code=400, detail="Query cannot be empty.")
     try:
@@ -82,6 +109,7 @@ async def query_pipeline(req: QueryRequest):
         raise HTTPException(status_code=500, detail=f"Query failed: {str(e)}")
 @app.post("/api/v1/switch-llm", tags=["System"])
 async def switch_llm(req: SwitchLLMRequest):
+    _block_in_demo()
     """Hot-swaps the LLM provider at runtime (e.g., from Groq to Ollama)."""
     try:
         active_llm = rag.switch_llm(provider=req.provider, model=req.model)
@@ -95,6 +123,7 @@ async def switch_llm(req: SwitchLLMRequest):
 
 @app.delete("/api/v1/clear", tags=["System"])
 async def clear_database():
+    _block_in_demo()
     """Wipes the ChromaDB collection entirely to start fresh."""
     try:
         rag.vector_store.clear()
@@ -105,6 +134,7 @@ async def clear_database():
 # ── Upload single file ─────────────────────────────────────────────────────
 @app.post("/api/v1/upload", tags=["RAG"])
 async def upload_single_file(file: UploadFile = File(...)):
+    _block_in_demo()
     """
     Upload a single file (.pdf, .docx, .html) and index it into ChromaDB immediately.
     Supported formats: .pdf, .docx, .html, .htm

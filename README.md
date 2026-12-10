@@ -27,7 +27,7 @@ curl -X POST http://localhost:8000/api/v1/query \
 # 6. Switch LLM at runtime (no restart)
 curl -X POST http://localhost:8000/api/v1/switch-llm \
   -H "Content-Type: application/json" \
-  -d '{"provider": "groq", "model": "mixtral-8x7b-32768"}'
+  -d '{"provider": "groq", "model": "openai/gpt-oss-120b"}'
 ```
 
 📖 **Interactive API docs:** http://localhost:8000/docs
@@ -106,3 +106,17 @@ python tests/evaluation.py
 # → runs 7 test cases (English + Arabic + edge cases)
 # → saves tests/eval_report.json
 ```
+
+---
+
+## Public Demo (Render)
+
+The demo runs on Render's free plan from `Dockerfile.render`:
+
+- Embeddings use FastEmbed with a quantized ONNX build of `paraphrase-multilingual-MiniLM-L12-v2`, so the app fits in 512 MB of RAM without PyTorch.
+- The index is built at image build time from the 12 fictional résumés in `sample_data/` (8 English, 4 Arabic).
+- `DEMO_MODE=true` disables upload, ingest, clear and LLM switching, and limits each visitor to 20 questions per hour.
+- The free instance sleeps after 15 minutes without traffic, so the first request can take about a minute.
+
+To deploy your own copy, create a Render Blueprint from this repository (it reads `render.yaml`) and set `GROQ_API_KEY` when prompted.
+

@@ -141,11 +141,11 @@ class OpenRouterLLM(BaseLLM):
 class GroqLLM(BaseLLM):
     """
     Groq Cloud — ultra-fast inference via LPU chips.
-    Available models: llama-3.1-8b-instant
+    Available models: openai/gpt-oss-20b, openai/gpt-oss-120b
     Docs: https://console.groq.com/docs
     """
 
-    DEFAULT_MODEL = "llama-3.1-8b-instant"
+    DEFAULT_MODEL = "openai/gpt-oss-20b"
 
     def __init__(self, model: Optional[str] = None):
         from groq import Groq
@@ -171,7 +171,7 @@ class GroqLLM(BaseLLM):
                     {"role": "user", "content": prompt},
                 ],
                 temperature=0.2,
-                max_tokens=1024,
+                max_tokens=2048,
             )
             return resp.choices[0].message.content.strip()
         except Exception as e:
@@ -206,7 +206,12 @@ class LLMFactory:
     def __init__(self):
         self._current: Optional[BaseLLM] = None
         # Initialize with env-configured provider
-        self.switch(settings.LLM_PROVIDER)
+        configured = {
+            "groq": settings.GROQ_MODEL,
+            "openrouter": settings.OPENROUTER_MODEL,
+            "ollama": settings.OLLAMA_MODEL,
+        }
+        self.switch(settings.LLM_PROVIDER, configured.get(settings.LLM_PROVIDER.lower()))
 
     @property
     def current(self) -> BaseLLM:

@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     # Options: huggingface | openai | ollama
     EMBEDDING_PROVIDER: str = "huggingface"
     EMBEDDING_MODEL: str = "paraphrase-multilingual-MiniLM-L12-v2"
+    FASTEMBED_CACHE_DIR: Optional[str] = None
 
     # ── LLM ───────────────────────────────────────────
     # Options: ollama | openrouter | groq
@@ -27,7 +28,7 @@ class Settings(BaseSettings):
 
     # Groq
     GROQ_API_KEY: Optional[str] = None
-    GROQ_MODEL: str = "llama-3.1-8b-instant"
+    GROQ_MODEL: str = "openai/gpt-oss-20b"
 
     # ── ChromaDB ──────────────────────────────────────
     CHROMA_PERSIST_DIR: str = "./chroma_db"
@@ -42,6 +43,9 @@ class Settings(BaseSettings):
 
     # ── Data ──────────────────────────────────────────
     RAW_DATA_DIR: str = "./raw_data"
+
+    DEMO_MODE: bool = False
+    DEMO_QUERIES_PER_HOUR: int = 20
 
     class Config:
         env_file = ".env"
